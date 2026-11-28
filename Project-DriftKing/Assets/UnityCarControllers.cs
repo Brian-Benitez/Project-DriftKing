@@ -5,26 +5,32 @@ using UnityEngine.AI;
 
 public class UnityCarControllers : MonoBehaviour
 {
+    [Header("Car Moving properties")]
+    public bool IsAccelerating = false;
+    public float CurrentCarSpeed = 5f;
+    public float CarAcceleratingRate = 1.5f;
+    public float CarDeacceleratingRate = 5f;
+    private float ForwardSpeed;
     [Header("Transmission info")]
     public float Rpm;
     public int CurrentGear = 1;
-    [Header("Car Properties")]
-    public bool IsAccelerating = false;
-    public bool IsReversing = false;        
-    public float ForwardSpeed;
-    public float motorTorque = 2000f;
+    public float MinSpeedForGearOne = 5f;
+    public float MaxSpeedForGearOne = 8f;
+    [Header("Car braking properties")]
     public bool IsBraking = false;
-    public float brakeTorque = 2000f;
-    public float MaxSpeed = 20f;
+    public float BrakingPower = 3f;
+    [Header("Car reverse properties")]
+    public bool IsReversing = false;
     public float ReverseSpeed = 10f;
-    public float steeringRange = 30f;
+    [Header("Steering properties")]
+    public float DynamicsteeringRange = 30f;//changes if player pressing space bar
     public float steeringRangeAtMaxSpeed;
-    private float DeafaultSteeringRangeAtMaxSpeed = 10f;
+    private float DefaultSteeringRangeAtMaxSpeed = 10f;
     private float DriftSteeringRangeAtMaxSpeed = 40f;
-    public float centreOfGravityOffset = -1f;
-    float WheelAngle;
+    float centreOfGravityOffset = -1f;
     float vInput;
     float hInput;
+    [Header("Wheels")]
     public WheelSettingTest[] wheels;
     private Rigidbody rigidBody;
 
@@ -55,54 +61,57 @@ public class UnityCarControllers : MonoBehaviour
             steeringRangeAtMaxSpeed = DriftSteeringRangeAtMaxSpeed;
         }
         else
-            steeringRangeAtMaxSpeed = DeafaultSteeringRangeAtMaxSpeed;
+            steeringRangeAtMaxSpeed = DefaultSteeringRangeAtMaxSpeed;
 
 
         if (Input.GetKey(KeyCode.W))
         {
-            if(ForwardSpeed > 0f)
-            {
-                Rpm += Time.deltaTime;
-            }
+            IsAccelerating = true;
+            CurrentCarSpeed += CarAcceleratingRate * Time.deltaTime; 
         }
         else if(Input.GetKey(KeyCode.S))
         {
-            IsReversing = true;
+            if (CurrentCarSpeed <= 5f)
+                IsReversing = true;
+            else
+                IsBraking = true;
         }
         else
         {
+            IsAccelerating = false;
             IsReversing = false;
+            IsBraking = false;
             if (Rpm < 0f)
                 Rpm = 0f;
             else
                 Rpm -= Time.deltaTime;
-        }
 
-        if (Input.GetKey(KeyCode.S))
-            IsBraking = true;
-        else
-            IsBraking = false;
+            if(CurrentCarSpeed <= MinSpeedForGearOne)
+                CurrentCarSpeed = MinSpeedForGearOne;
+            else
+                CurrentCarSpeed -= CarDeacceleratingRate * Time.deltaTime;
+        }
 
         foreach(var wheel in wheels)//rotate wheels when steering
         {
             if(wheel.Steerable)
             {
-                wheel.steerAngle = steeringRange * hInput;
-                wheel.gameObject.transform.localEulerAngles = new Vector3(0f, hInput * steeringRange, 0f);
+                wheel.steerAngle = DynamicsteeringRange * hInput;
+                wheel.gameObject.transform.localEulerAngles = new Vector3(0f, hInput * DynamicsteeringRange, 0f);
             }
         }
 
-        Transmission();
+        //Transmission();
     }
     // FixedUpdate is called at a fixed time interval 
     void FixedUpdate()
     {
         // Calculate current speed along the car's forward axis
         ForwardSpeed = Vector3.Dot(transform.forward, rigidBody.velocity);
-        float speedFactor = Mathf.InverseLerp(0, MaxSpeed, Mathf.Abs(ForwardSpeed)); // Normalized speed factor
+        float speedFactor = Mathf.InverseLerp(0, CurrentCarSpeed, Mathf.Abs(ForwardSpeed)); // Normalized speed factor
         // Reduce motor torque and steering at high speeds for better handling
-        float currentMotorTorque = Mathf.Lerp(motorTorque, 0, speedFactor);//build up to this var
-        float currentSteerRange = Mathf.Lerp(steeringRange, steeringRangeAtMaxSpeed, speedFactor);
+        //float currentMotorTorque = Mathf.Lerp(motorTorque, 0, speedFactor);//build up to this var
+        float currentSteerRange = Mathf.Lerp(DynamicsteeringRange, DefaultSteeringRangeAtMaxSpeed, speedFactor);
 
         bool isMovingForward = ForwardSpeed > 0f ? true : false;
 
@@ -114,17 +123,35 @@ public class UnityCarControllers : MonoBehaviour
                 wheel.CurrentWheelCollider.steerAngle = hInput * currentSteerRange;
             }
 
-            if (isMovingForward)
+            if (isMovingForward && IsAccelerating)
             {
                 // Apply torque to motorized wheels
                 if (wheel.Motorized)
                 {
-                    wheel.CurrentWheelCollider.motorTorque = vInput * currentMotorTorque;
+                    wheel.CurrentWheelCollider.motorTorque = vInput * CurrentCarSpeed;
                 }   
                 // Release brakes when accelerating
                 wheel.CurrentWheelCollider.brakeTorque = 0f;
             }
-            else if(IsReversing)
+            else if(IsBraking)
+            {
+                if (wheel.CurrentWheelCollider.motorTorque > 0f)
+                    wheel.CurrentWheelCollider.motorTorque -= BrakingPower * Time.deltaTime;
+                else
+                    wheel.CurrentWheelCollider.motorTorque = 0f;
+            }
+            else
+            {
+                // Apply brakes when coasting
+                if (wheel.CurrentWheelCollider.motorTorque > 0f)
+                    wheel.CurrentWheelCollider.motorTorque -= CarDeacceleratingRate * Time.deltaTime;
+                else
+                    wheel.CurrentWheelCollider.motorTorque = 0f;
+
+                //wheel.CurrentWheelCollider.brakeTorque = Mathf.Abs(vInput) * brakeTorque;
+            }
+
+            if(IsReversing)
             {
                 // Apply torque to motorized wheels
                 if (wheel.Motorized)
@@ -134,16 +161,7 @@ public class UnityCarControllers : MonoBehaviour
                 // Release brakes when accelerating
                 wheel.CurrentWheelCollider.brakeTorque = 0f;
             }
-            else
-            {
-                // Apply brakes when coasting
-                if (wheel.CurrentWheelCollider.motorTorque > 0f)
-                    wheel.CurrentWheelCollider.motorTorque -= 0.5f * Time.deltaTime;
-                else
-                    wheel.CurrentWheelCollider.motorTorque = 0f;
-
-                //wheel.CurrentWheelCollider.brakeTorque = Mathf.Abs(vInput) * brakeTorque;
-            }
+          
         }
     }
     /// <summary>
@@ -151,12 +169,18 @@ public class UnityCarControllers : MonoBehaviour
     /// </summary>
     void Transmission()
     {
-        if (Rpm >= 5f)
+        if (Rpm >= 3f)
         {
             Rpm = 0;
             CurrentGear = 2;
-            MaxSpeed = 30;
+            CurrentCarSpeed = 8;
             Debug.Log("switched to 2 gear");
+        }
+        if(Rpm >= 6f && CurrentGear == 2)
+        {
+            Rpm = 0;
+            CurrentGear = 3;
+            CurrentCarSpeed = 11f;
         }
     }
 }
