@@ -1,13 +1,13 @@
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
-using UnityEngine.AI;
 
 public class UnityCarControllers : MonoBehaviour
 {
     [Header("Car Moving properties")]
     public bool IsAccelerating = false;
     public float CurrentCarSpeed = 5f;
+    public float MaxCarSpeed;
     public float CarAcceleratingRate = 1.5f;
     public float CarDeacceleratingRate = 5f;
     private float ForwardSpeed;
@@ -38,7 +38,7 @@ public class UnityCarControllers : MonoBehaviour
     void Start()
     {
         rigidBody = GetComponent<Rigidbody>();
-
+        MaxCarSpeed = MaxSpeedForGearOne;
         // Adjust center of mass to improve stability and prevent rolling
         Vector3 centerOfMass = rigidBody.centerOfMass;
         centerOfMass.y += centreOfGravityOffset;
@@ -67,7 +67,13 @@ public class UnityCarControllers : MonoBehaviour
         if (Input.GetKey(KeyCode.W))
         {
             IsAccelerating = true;
-            CurrentCarSpeed += CarAcceleratingRate * Time.deltaTime; 
+            if (CurrentCarSpeed >= MaxCarSpeed) 
+                CurrentCarSpeed = MaxCarSpeed;
+            else
+            {
+                CurrentCarSpeed += CarAcceleratingRate * Time.deltaTime;
+                Rpm += CarAcceleratingRate * Time.deltaTime;
+            }
         }
         else if(Input.GetKey(KeyCode.S))
         {
@@ -101,7 +107,7 @@ public class UnityCarControllers : MonoBehaviour
             }
         }
 
-        //Transmission();
+        Transmission();
     }
     // FixedUpdate is called at a fixed time interval 
     void FixedUpdate()
@@ -169,18 +175,19 @@ public class UnityCarControllers : MonoBehaviour
     /// </summary>
     void Transmission()
     {
-        if (Rpm >= 3f)
+        if (Rpm >= 3f && CurrentGear == 1)
         {
             Rpm = 0;
             CurrentGear = 2;
-            CurrentCarSpeed = 8;
+            MaxCarSpeed = 11f;
             Debug.Log("switched to 2 gear");
         }
-        if(Rpm >= 6f && CurrentGear == 2)
+        if(Rpm >= 3f && CurrentGear == 2)
         {
             Rpm = 0;
             CurrentGear = 3;
-            CurrentCarSpeed = 11f;
+            MaxCarSpeed = 14f;
+            Debug.Log("switched to 3 gear");
         }
     }
 }
