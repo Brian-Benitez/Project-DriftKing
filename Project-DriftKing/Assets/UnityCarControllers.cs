@@ -12,7 +12,8 @@ public class UnityCarControllers : MonoBehaviour
     public float CarDeacceleratingRate = 5f;
     private float ForwardSpeed;
     [Header("Transmission info")]
-    public float Rpm;
+    public float CurrentRpm;
+    public float MaxRpm;
     public int CurrentGear = 1;
     public float MinSpeedForGearOne = 5f;
     public float MaxSpeedForGearOne = 8f;
@@ -39,6 +40,7 @@ public class UnityCarControllers : MonoBehaviour
     {
         rigidBody = GetComponent<Rigidbody>();
         MaxCarSpeed = MaxSpeedForGearOne;
+        
         // Adjust center of mass to improve stability and prevent rolling
         Vector3 centerOfMass = rigidBody.centerOfMass;
         centerOfMass.y += centreOfGravityOffset;
@@ -56,48 +58,10 @@ public class UnityCarControllers : MonoBehaviour
         vInput = Input.GetAxis("Vertical"); // Forward/backward input
         hInput = Input.GetAxis("Horizontal"); // Steering input
 
-        if (Input.GetKey(KeyCode.Space))
-        {
-            steeringRangeAtMaxSpeed = DriftSteeringRangeAtMaxSpeed;
-        }
-        else
-            steeringRangeAtMaxSpeed = DefaultSteeringRangeAtMaxSpeed;
-
-
-        if (Input.GetKey(KeyCode.W))
-        {
-            IsAccelerating = true;
-            if (CurrentCarSpeed >= MaxCarSpeed) 
-                CurrentCarSpeed = MaxCarSpeed;
-            else
-            {
-                CurrentCarSpeed += CarAcceleratingRate * Time.deltaTime;
-                Rpm += CarAcceleratingRate * Time.deltaTime;
-            }
-        }
-        else if(Input.GetKey(KeyCode.S))
-        {
-            if (CurrentCarSpeed <= 5f)
-                IsReversing = true;
-            else
-                IsBraking = true;
-        }
-        else
-        {
-            IsAccelerating = false;
-            IsReversing = false;
-            IsBraking = false;
-            if (Rpm < 0f)
-                Rpm = 0f;
-            else
-                Rpm -= Time.deltaTime;
-
-            if(CurrentCarSpeed <= MinSpeedForGearOne)
-                CurrentCarSpeed = MinSpeedForGearOne;
-            else
-                CurrentCarSpeed -= CarDeacceleratingRate * Time.deltaTime;
-        }
-
+        CarMovement();
+        Transmission();
+        DriftingController();
+       
         foreach(var wheel in wheels)//rotate wheels when steering
         {
             if(wheel.Steerable)
@@ -107,7 +71,7 @@ public class UnityCarControllers : MonoBehaviour
             }
         }
 
-        Transmission();
+ 
     }
     // FixedUpdate is called at a fixed time interval 
     void FixedUpdate()
@@ -171,23 +135,87 @@ public class UnityCarControllers : MonoBehaviour
         }
     }
     /// <summary>
+    /// Controls Forward/Brake movement and RPM's
+    /// </summary>
+    void CarMovement()
+    {
+        if (Input.GetKey(KeyCode.W))
+        {
+            IsAccelerating = true;
+
+            if (CurrentCarSpeed >= MaxCarSpeed)//max speed stuff
+                CurrentCarSpeed = MaxCarSpeed;
+            else
+                CurrentCarSpeed += CarAcceleratingRate * Time.deltaTime;
+
+            if (CurrentRpm >= MaxRpm)//Max rpm stuff
+                CurrentRpm = MaxRpm;
+            else
+                CurrentRpm += CarAcceleratingRate * Time.deltaTime;
+        }
+        else if (Input.GetKey(KeyCode.S))
+        {
+            if (CurrentCarSpeed <= 5f)
+                IsReversing = true;
+            else
+                IsBraking = true;
+        }
+        else
+        {
+            IsAccelerating = false;
+            IsReversing = false;
+            IsBraking = false;
+
+            if (CurrentRpm < 0f)
+                CurrentRpm = 0f;
+            else
+                CurrentRpm -= CarDeacceleratingRate * Time.deltaTime;
+
+            if (CurrentCarSpeed <= MinSpeedForGearOne)
+                CurrentCarSpeed = MinSpeedForGearOne;
+            else
+                CurrentCarSpeed -= CarDeacceleratingRate * Time.deltaTime;
+        }
+    }
+    /// <summary>
     /// changes max speed depending on RPMs.
     /// </summary>
     void Transmission()
     {
-        if (Rpm >= 3f && CurrentGear == 1)
+        if (CurrentRpm >= 3f && CurrentGear == 1 && CurrentCarSpeed >= MaxCarSpeed)
         {
-            Rpm = 0;
+            CurrentRpm = 0;
             CurrentGear = 2;
-            MaxCarSpeed = 11f;
+            MaxCarSpeed = 12f;
+            MaxRpm = 4f;
+            CarAcceleratingRate = 1.2f;
             Debug.Log("switched to 2 gear");
         }
-        if(Rpm >= 3f && CurrentGear == 2)
+        if(CurrentRpm >= 4f && CurrentGear == 2 && CurrentCarSpeed >= MaxCarSpeed)
         {
-            Rpm = 0;
+            CurrentRpm = 0;
             CurrentGear = 3;
-            MaxCarSpeed = 14f;
+            MaxCarSpeed = 16f;
+            MaxRpm = 4f;
+            CarAcceleratingRate = 0.8f;
             Debug.Log("switched to 3 gear");
         }
+        if (CurrentRpm <= 2f && CurrentCarSpeed == 3)//does not work
+        {
+            CurrentCarSpeed = 2;
+            Debug.Log("downshift to gear 2");
+        }
+    }
+    /// <summary>
+    /// Controls how quick car steers for drifting
+    /// </summary>
+    void DriftingController()
+    {
+        if (Input.GetKey(KeyCode.Space))
+        {
+            steeringRangeAtMaxSpeed = DriftSteeringRangeAtMaxSpeed;
+        }
+        else
+            steeringRangeAtMaxSpeed = DefaultSteeringRangeAtMaxSpeed;
     }
 }
