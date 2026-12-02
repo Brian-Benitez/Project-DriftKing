@@ -182,29 +182,47 @@ public class UnityCarControllers : MonoBehaviour
     /// </summary>
     void Transmission()
     {
-        if (CurrentRpm >= 3f && CurrentGear == 1 && CurrentCarSpeed >= MaxCarSpeed)
+        if(IsAccelerating)
         {
-            CurrentRpm = 0;
-            CurrentGear = 2;
-            MaxCarSpeed = 12f;
-            MaxRpm = 4f;
-            CarAcceleratingRate = 1.2f;
-            Debug.Log("switched to 2 gear");
+            if (CurrentRpm >= 3f && CurrentGear == 1 && CurrentCarSpeed >= MaxCarSpeed)
+            {
+                CurrentRpm = 0;
+                CurrentGear = 2;
+                MaxCarSpeed = 12f;
+                MaxRpm = 4f;
+                CarAcceleratingRate = 1.2f;
+                Debug.Log("switched to 2 gear");
+            }
+            if (CurrentRpm >= 4f && CurrentGear == 2 && CurrentCarSpeed >= MaxCarSpeed)
+            {
+                CurrentRpm = 0;
+                CurrentGear = 3;
+                MaxCarSpeed = 16f;
+                MaxRpm = 4f;
+                CarAcceleratingRate = 0.8f;
+                Debug.Log("switched to 3 gear");
+            }
         }
-        if(CurrentRpm >= 4f && CurrentGear == 2 && CurrentCarSpeed >= MaxCarSpeed)
+        else
         {
-            CurrentRpm = 0;
-            CurrentGear = 3;
-            MaxCarSpeed = 16f;
-            MaxRpm = 4f;
-            CarAcceleratingRate = 0.8f;
-            Debug.Log("switched to 3 gear");
-        }
-        if (CurrentRpm <= 2f && CurrentCarSpeed == 3)//does not work
-        {
-            CurrentCarSpeed = 2;
-            Debug.Log("downshift to gear 2");
-        }
+            if (CurrentRpm <= 2f)
+            {
+                if(CurrentGear == 2)
+                {
+                    CurrentRpm = 4f;
+                    CurrentGear = 1;
+                    CarAcceleratingRate = 1.5f;
+                    Debug.Log("downshift to gear 1");
+                }
+                if(CurrentGear == 3)
+                {
+                    CurrentRpm = 4f;
+                    CurrentGear = 2;
+                    CarAcceleratingRate = 1.2f;
+                    Debug.Log("downshift to gear 2");
+                }
+            }
+        } 
     }
     /// <summary>
     /// Controls how quick car steers for drifting
