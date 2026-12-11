@@ -4,26 +4,26 @@ using UnityEngine;
 
 public class UnityCarControllers : MonoBehaviour
 {
-    [Header("Car Moving properties")]
+    [Header("[Car Moving properties]")]
     public bool IsAccelerating = false;
     public float CurrentCarSpeed = 5f;
     public float MaxCarSpeed;
     public float CarAcceleratingRate = 1.5f;
     public float CarDeacceleratingRate = 5f;
     private float ForwardSpeed;
-    [Header("Transmission info")]
+    [Header("[Transmission info]")]
     public float CurrentRpm;
     public float MaxRpm;
     public int CurrentGear = 1;
     public float MinSpeedForGearOne = 5f;
     public float MaxSpeedForGearOne = 8f;
-    [Header("Car braking properties")]
+    [Header("[Car braking properties]")]
     public bool IsBraking = false;
     public float BrakingPower = 3f;
-    [Header("Car reverse properties")]
+    [Header("[Car reverse properties]")]
     public bool IsReversing = false;
     public float ReverseSpeed = 10f;
-    [Header("Steering properties")]
+    [Header("[Steering properties]")]
     public float DynamicsteeringRange = 30f;//changes if player pressing space bar
     public float steeringRangeAtMaxSpeed;
     private float DefaultSteeringRangeAtMaxSpeed = 10f;
@@ -31,7 +31,7 @@ public class UnityCarControllers : MonoBehaviour
     float centreOfGravityOffset = -1f;
     float vInput;
     float hInput;
-    [Header("Wheels")]
+    [Header("[Wheels]")]
     public WheelSettingTest[] wheels;
     private Rigidbody rigidBody;
 
@@ -184,23 +184,41 @@ public class UnityCarControllers : MonoBehaviour
     {
         if(IsAccelerating)
         {
-            if (CurrentRpm >= 3f && CurrentGear == 1 && CurrentCarSpeed >= MaxCarSpeed)
+            if (CurrentCarSpeed >= MaxCarSpeed)
             {
-                CurrentRpm = 0;
-                CurrentGear = 2;
-                MaxCarSpeed = 12f;
-                MaxRpm = 4f;
-                CarAcceleratingRate = 1.2f;
-                Debug.Log("switched to 2 gear");
-            }
-            if (CurrentRpm >= 4f && CurrentGear == 2 && CurrentCarSpeed >= MaxCarSpeed)
-            {
-                CurrentRpm = 0;
-                CurrentGear = 3;
-                MaxCarSpeed = 16f;
-                MaxRpm = 4f;
-                CarAcceleratingRate = 0.8f;
-                Debug.Log("switched to 3 gear");
+                if (CurrentRpm >= 3f && CurrentGear == 1)
+                {
+                    CurrentRpm = 0;
+                    CurrentGear = 2;
+                    MaxCarSpeed = 12f;
+                    MaxRpm = 4f;
+                    CarAcceleratingRate = 1.2f;
+                    Debug.Log("switched to 2 gear");
+                }
+                if (CurrentRpm >= 4f && CurrentGear == 2)
+                {
+                    CurrentRpm = 0;
+                    CurrentGear = 3;
+                    MaxCarSpeed = 16f;
+                    CarAcceleratingRate = 0.8f;
+                    Debug.Log("switched to 3 gear");
+                }
+                if (CurrentRpm >= 4f && CurrentGear == 3)
+                {
+                    CurrentRpm = 0;
+                    CurrentGear = 4;
+                    MaxCarSpeed = 20f;
+                    CarAcceleratingRate = 0.6f;
+                    Debug.Log("switch to 4 gear");
+                }
+                if (CurrentRpm >= 4f && CurrentGear == 4)
+                {
+                    CurrentRpm = 0;
+                    CurrentGear = 5;
+                    MaxCarSpeed = 25f;
+                    CarAcceleratingRate = 0.6f;
+                    Debug.Log("switch to 5 gear");
+                }
             }
         }
         else
@@ -221,6 +239,20 @@ public class UnityCarControllers : MonoBehaviour
                     CarAcceleratingRate = 1.2f;
                     Debug.Log("downshift to gear 2");
                 }
+                if (CurrentGear == 4)
+                {
+                    CurrentRpm = 4f;
+                    CurrentGear = 3;
+                    CarAcceleratingRate = 0.6f;
+                    Debug.Log("downshift to gear 3");
+                }
+                if (CurrentGear == 5)
+                {
+                    CurrentRpm = 4f;
+                    CurrentGear = 4;
+                    CarAcceleratingRate = 0.6f;
+                    Debug.Log("downshift to gear 4");
+                }
             }
         } 
     }
@@ -231,9 +263,35 @@ public class UnityCarControllers : MonoBehaviour
     {
         if (Input.GetKey(KeyCode.Space))
         {
-            steeringRangeAtMaxSpeed = DriftSteeringRangeAtMaxSpeed;
+            foreach (var wheel in wheels)
+            {
+                if (wheel.Motorized)
+                {
+                    WheelFrictionCurve frictionCurve = wheel.CurrentWheelCollider.forwardFriction;
+                    frictionCurve.stiffness = 1f;
+                    wheel.CurrentWheelCollider.forwardFriction = frictionCurve;
+
+                    WheelFrictionCurve sidewayFrictionCurve = wheel.CurrentWheelCollider.sidewaysFriction; 
+                    sidewayFrictionCurve.stiffness = 1f;
+                    wheel.CurrentWheelCollider.sidewaysFriction = sidewayFrictionCurve;
+                }
+            }
         }
         else
-            steeringRangeAtMaxSpeed = DefaultSteeringRangeAtMaxSpeed;
+        {
+            foreach (var wheel in wheels)
+            {
+                if (wheel.Motorized)
+                {
+                    WheelFrictionCurve frictionCurve = wheel.CurrentWheelCollider.forwardFriction;
+                    frictionCurve.stiffness = 3f;
+                    wheel.CurrentWheelCollider.forwardFriction = frictionCurve;
+
+                    WheelFrictionCurve sidewayFrictionCurve = wheel.CurrentWheelCollider.sidewaysFriction;
+                    sidewayFrictionCurve.stiffness = 3f;
+                    wheel.CurrentWheelCollider.sidewaysFriction = sidewayFrictionCurve;
+                }
+            }
+        }
     }
 }
