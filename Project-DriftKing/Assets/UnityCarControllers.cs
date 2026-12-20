@@ -33,6 +33,7 @@ public class UnityCarControllers : MonoBehaviour
     float hInput;
     [Header("[Wheels]")]
     public WheelSettingTest[] wheels;
+    public Vector3 XRotationWheels;
     private Rigidbody rigidBody;
 
     // Start is called before the first frame update
@@ -67,7 +68,12 @@ public class UnityCarControllers : MonoBehaviour
             if(wheel.Steerable)
             {
                 wheel.steerAngle = DynamicsteeringRange * hInput;
-                wheel.gameObject.transform.localEulerAngles = new Vector3(0f, hInput * DynamicsteeringRange, 0f);
+                wheel.CurrentWheelCollider.transform.localEulerAngles = new Vector3(0f, hInput * DynamicsteeringRange, 0f);//rotate the parent object
+            }
+ 
+            if(IsAccelerating)//rotate the child object
+            {
+                wheel.gameObject.transform.Rotate(XRotationWheels * Time.deltaTime * CurrentCarSpeed);
             }
         }
 
@@ -158,7 +164,12 @@ public class UnityCarControllers : MonoBehaviour
             if (CurrentCarSpeed <= 5f)
                 IsReversing = true;
             else
+            {
                 IsBraking = true;
+                CurrentCarSpeed -= CarDeacceleratingRate * Time.deltaTime;
+                CurrentRpm -= CarDeacceleratingRate * Time.deltaTime;
+            }
+
         }
         else
         {
