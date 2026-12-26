@@ -36,6 +36,8 @@ public class UnityCarControllers : MonoBehaviour
     public Vector3 XRotationWheels;
     public Vector3 XReverseRotationWheels;
     private Rigidbody rigidBody;
+    [Header("Scripts")]
+    public CurrentGearUI CurrentGearUIRef;
 
     // Start is called before the first frame update
     void Start()
@@ -114,7 +116,7 @@ public class UnityCarControllers : MonoBehaviour
             else if(IsBraking)
             {
                 if (wheel.CurrentWheelCollider.motorTorque > 0f)
-                    wheel.CurrentWheelCollider.motorTorque -= BrakingPower * Time.deltaTime;
+                    BrakeCar();//wheel.CurrentWheelCollider.motorTorque -= BrakingPower * Time.deltaTime;
                 else
                     wheel.CurrentWheelCollider.motorTorque = 0f;
             }
@@ -170,6 +172,7 @@ public class UnityCarControllers : MonoBehaviour
                 IsBraking = true;
                 CurrentCarSpeed -= CarDeacceleratingRate * Time.deltaTime;
                 CurrentRpm -= CarDeacceleratingRate * Time.deltaTime;
+                BrakeCar();
             }
 
         }
@@ -206,7 +209,7 @@ public class UnityCarControllers : MonoBehaviour
                     MaxCarSpeed = 12f;
                     MaxRpm = 4f;
                     CarAcceleratingRate = 1.3f;
-                    DynamicsteeringRange = 5;
+                    DynamicsteeringRange = 3f;
                     Debug.Log("switched to 2 gear");
                 }
                 if (CurrentRpm >= 4f && CurrentGear == 2)
@@ -215,7 +218,7 @@ public class UnityCarControllers : MonoBehaviour
                     CurrentGear = 3;
                     MaxCarSpeed = 16f;
                     CarAcceleratingRate = 1.1f;
-                    DynamicsteeringRange = 3;
+                    DynamicsteeringRange = 2f;
                     Debug.Log("switched to 3 gear");
                 }
                 if (CurrentRpm >= 4f && CurrentGear == 3)
@@ -224,7 +227,7 @@ public class UnityCarControllers : MonoBehaviour
                     CurrentGear = 4;
                     MaxCarSpeed = 20f;
                     CarAcceleratingRate = 0.8f;
-                    DynamicsteeringRange = 2;
+                    DynamicsteeringRange = 1f;
                     Debug.Log("switch to 4 gear");
                 }
                 if (CurrentRpm >= 4f && CurrentGear == 4)
@@ -233,10 +236,11 @@ public class UnityCarControllers : MonoBehaviour
                     CurrentGear = 5;
                     MaxCarSpeed = 25f;
                     CarAcceleratingRate = 0.7f;
-                    DynamicsteeringRange = 1;
+                    DynamicsteeringRange = 0.25f;
                     Debug.Log("switch to 5 gear");
                 }
             }
+            CurrentGearUIRef.SetGearNumberUI();
         }
         else
         {
@@ -247,7 +251,7 @@ public class UnityCarControllers : MonoBehaviour
                     CurrentRpm = 4f;
                     CurrentGear = 1;
                     CarAcceleratingRate = 1.5f;
-                    DynamicsteeringRange = 10;
+                    DynamicsteeringRange = 3f;
                     Debug.Log("downshift to gear 1");
                 }
                 if(CurrentGear == 3)
@@ -255,7 +259,7 @@ public class UnityCarControllers : MonoBehaviour
                     CurrentRpm = 4f;
                     CurrentGear = 2;
                     CarAcceleratingRate = 1.1f;
-                    DynamicsteeringRange = 8;
+                    DynamicsteeringRange = 2f;
                     Debug.Log("downshift to gear 2");
                 }
                 if (CurrentGear == 4)
@@ -263,7 +267,7 @@ public class UnityCarControllers : MonoBehaviour
                     CurrentRpm = 4f;
                     CurrentGear = 3;
                     CarAcceleratingRate = 0.7f;
-                    DynamicsteeringRange = 6;
+                    DynamicsteeringRange = 1f;
                     Debug.Log("downshift to gear 3");
                 }
                 if (CurrentGear == 5)
@@ -271,11 +275,19 @@ public class UnityCarControllers : MonoBehaviour
                     CurrentRpm = 4f;
                     CurrentGear = 4;
                     CarAcceleratingRate = 0.7f;
-                    DynamicsteeringRange = 4;
+                    DynamicsteeringRange = 0.25f;
                     Debug.Log("downshift to gear 4");
                 }
             }
         } 
+    }
+
+    void BrakeCar()
+    {
+        foreach(var wheel in wheels)
+        {
+            wheel.CurrentWheelCollider.brakeTorque = BrakingPower;
+        }
     }
     /// <summary>
     /// Controls how quick car steers for drifting
@@ -305,11 +317,11 @@ public class UnityCarControllers : MonoBehaviour
                 if (wheel.Motorized)
                 {
                     WheelFrictionCurve frictionCurve = wheel.CurrentWheelCollider.forwardFriction;
-                    frictionCurve.stiffness = 3f;
+                    frictionCurve.stiffness = 10f;
                     wheel.CurrentWheelCollider.forwardFriction = frictionCurve;
 
                     WheelFrictionCurve sidewayFrictionCurve = wheel.CurrentWheelCollider.sidewaysFriction;
-                    sidewayFrictionCurve.stiffness = 3f;
+                    sidewayFrictionCurve.stiffness = 10f;
                     wheel.CurrentWheelCollider.sidewaysFriction = sidewayFrictionCurve;
                 }
             }
